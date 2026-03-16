@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Goodbye{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:100px 20px; text-align:center;" class="fade-in">
+    <div style="font-size:4rem; margin-bottom:24px;">🛡️</div>
+    <h1 class="page-title">Session Ended</h1>
+    <p style="color:var(--text-muted); font-size:1rem; max-width:400px; line-height:1.7; margin-top:12px;">
+        Your detection session has been stopped. All results have been saved to the <code style="background:var(--surface2); padding:2px 6px; border-radius:4px; font-size:0.9em;">logs/</code> folder.
+    </p>
+    <div style="display:flex; gap:12px; margin-top:36px;">
+        <a href="{{ url_for('index') }}" class="btn btn-primary">↩ Return Home</a>
+        <a href="{{ url_for('results') }}" class="btn btn-secondary">View Last Results</a>
+    </div>
+</div>
+{% endblock %}

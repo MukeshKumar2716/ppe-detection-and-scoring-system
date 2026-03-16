@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}Live Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detection-layout {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 20px;
+        align-items: start;
+    }
+
+    /* VIDEO PANEL */
+    .video-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .video-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .live-badge {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--danger);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .live-dot {
+        width: 8px; height: 8px;
+        background: var(--danger);
+        border-radius: 50%;
+        animation: livepulse 1s infinite;
+    }
+
+    @keyframes livepulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+
+    .video-feed {
+        width: 100%;
+        display: block;
+        background: #000;
+        min-height: 380px;
+        object-fit: contain;
+    }
+
+    .video-footer {
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--border);
+    }
+
+    .context-info {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .context-info strong {
+        color: var(--text);
+        font-family: var(--font-display);
+    }
+
+    /* SIDE PANEL */
+    .side-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    /* ALERT BANNER */
+    .alert-banner {
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .alert-banner.alert-ok {
+        background: rgba(0,224,150,0.1);
+        border: 1px solid rgba(0,224,150,0.3);
+        color: var(--success);
+    }
+
+    .alert-banner.alert-warn {
+        background: rgba(255,68,68,0.1);
+        border: 1px solid rgba(255,68,68,0.4);
+        color: var(--danger);
+        animation: alertShake 0.4s ease;
+    }
+
+    @keyframes alertShake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-4px); }
+        75% { transform: translateX(4px); }
+    }
+
+    /* PERSON CARDS */
+    .persons-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .section-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+    }
+
+    .person-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        transition: border-color 0.3s;
+    }
+
+    .person-card.compliant { border-left: 3px solid var(--success); }
+    .person-card.partial   { border-left: 3px solid var(--warning); }
+    .person-card.missing   { border-left: 3px solid var(--danger); }
+
+    .person-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+
+    .person-name {
+        font-family: var(--font-display);
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+
+    .score-chip {
+        padding: 3px 10px;
+        border-radius: 100px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-family: var(--font-display);
+    }
+
+    .score-high { background: rgba(0,224,150,0.15); color: var(--success); }
+    .score-mid  { background: rgba(255,184,0,0.15);  color: var(--warning); }
+    .score-low  { background: rgba(255,68,68,0.15);   color: var(--danger); }
+
+    .score-bar-bg {
+        height: 5px;
+        background: var(--border);
+        border-radius: 3px;
+        margin-bottom: 10px;
+        overflow: hidden;
+    }
+
+    .score-bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.6s ease;
+    }
+
+    .ppe-status-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .ppe-pill {
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 600;
+    }
+
+    .ppe-pill.ok      { background: rgba(0,224,150,0.12); color: var(--success); }
+    .ppe-pill.missing { background: rgba(255,68,68,0.12);  color: var(--danger); }
+
+    /* STOP BUTTON */
+    .stop-form { margin-top: 8px; }
+    .btn-stop {
+        width: 100%;
+        justify-content: center;
+        padding: 13px;
+        font-size: 0.95rem;
+    }
+
+    .no-person {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        padding: 20px;
+        text-align: center;
+        background: var(--surface);
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+    }
+
+    @media (max-width: 800px) {
+        .detection-layout { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:28px;">
+    <div>
+        <h1 class="page-title" style="margin-bottom:4px;">Live Detection</h1>
+        <p style="color:var(--text-muted); font-size:0.875rem;">
+            {% if mode == "predefined" %}
+                Mode: <strong style="color:var(--text)">{{ category | capitalize }}</strong> (Predefined)
+            {% else %}
+                Mode: <strong style="color:var(--text)">Custom</strong>
+                · Monitoring: <strong style="color:var(--text)">{{ selected_items | join(", ") }}</strong>
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<div class="detection-layout fade-in">
+    <!-- VIDEO -->
+    <div class="video-panel">
+        <div class="video-header">
+            <div class="live-badge">
+                <span class="live-dot"></span> Live
+            </div>
+            <span style="font-size:0.8rem; color:var(--text-muted);">Webcam Feed</span>
+        </div>
+        <img src="{{ url_for('video_feed') }}" class="video-feed" alt="Detection Feed" id="videoFeed">
+        <div class="video-footer">
+            <div class="context-info">
+                Monitoring:
+                {% for item in selected_items %}
+                    <strong>{{ item }}</strong>{% if not loop.last %}, {% endif %}
+                {% endfor %}
+            </div>
+            <span id="personCount" style="font-size:0.8rem; color:var(--text-muted);">0 persons</span>
+        </div>
+    </div>
+
+    <!-- SIDE -->
+    <div class="side-panel">
+        <!-- Alert Banner -->
+        <div class="alert-banner alert-ok" id="alertBanner">
+            <span>✅</span> All PPE Compliant
+        </div>
+
+        <!-- Person Cards -->
+        <div>
+            <div class="section-label">Per-Person Compliance</div>
+            <div class="persons-container" id="personsContainer">
+                <div class="no-person">Waiting for detection data…</div>
+            </div>
+        </div>
+
+        <!-- Stop -->
+        <form method="POST" action="{{ url_for('stop_detection') }}" class="stop-form">
+            <button type="submit" class="btn btn-danger btn-stop">⏹ Stop & View Results</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const selectedItems = {{ selected_items | tojson }};
+
+    function getScoreClass(score) {
+        if (score >= 80) return 'score-high';
+        if (score >= 50) return 'score-mid';
+        return 'score-low';
+    }
+
+    function getCardClass(score) {
+        if (score >= 80) return 'compliant';
+        if (score >= 50) return 'partial';
+        return 'missing';
+    }
+
+    function getBarColor(score) {
+        if (score >= 80) return 'var(--success)';
+        if (score >= 50) return 'var(--warning)';
+        return 'var(--danger)';
+    }
+
+    function buildPersonCard(pid, data) {
+        const score = data.score;
+        const detected = data.detected_ppe;
+        const missing = data.missing;
+        const cardClass = getCardClass(score);
+        const scoreClass = getScoreClass(score);
+        const barColor = getBarColor(score);
+
+        const pillsHtml = selectedItems.map(item => {
+            const isOk = detected.includes(item);
+            return `<span class="ppe-pill ${isOk ? 'ok' : 'missing'}">${isOk ? '✓' : '✗'} ${item}</span>`;
+        }).join('');
+
+        return `
+        <div class="person-card ${cardClass}">
+            <div class="person-header">
+                <span class="person-name">Person ${pid}</span>
+                <span class="score-chip ${scoreClass}">${score}%</span>
+            </div>
+            <div class="score-bar-bg">
+                <div class="score-bar-fill" style="width:${score}%; background:${barColor};"></div>
+            </div>
+            <div class="ppe-status-list">${pillsHtml}</div>
+        </div>`;
+    }
+
+    function updateDetectionData() {
+        fetch('/detection_data')
+            .then(r => r.json())
+            .then(data => {
+                const personData = data.person_data;
+                const alertActive = data.alert_active;
+                const ids = Object.keys(personData);
+
+                // Update person count
+                document.getElementById('personCount').textContent =
+                    `${ids.length} person${ids.length !== 1 ? 's' : ''}`;
+
+                // Update alert banner
+                const banner = document.getElementById('alertBanner');
+                if (alertActive) {
+                    banner.className = 'alert-banner alert-warn';
+                    banner.innerHTML = '<span>⚠️</span> Missing PPE Detected!';
+                } else {
+                    banner.className = 'alert-banner alert-ok';
+                    banner.innerHTML = '<span>✅</span> All PPE Compliant';
+                }
+
+                // Update person cards
+                const container = document.getElementById('personsContainer');
+                if (ids.length === 0) {
+                    container.innerHTML = '<div class="no-person">No persons detected yet…</div>';
+                } else {
+                    container.innerHTML = ids.map(pid =>
+                        buildPersonCard(pid, personData[pid])
+                    ).join('');
+                }
+            })
+            .catch(() => {});
+    }
+
+    setInterval(updateDetectionData, 1000);
+    updateDetectionData();
+</script>
+{% endblock %}

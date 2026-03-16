@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Detection Results{% endblock %}
+
+{% block extra_css %}
+<style>
+    .results-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 36px;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .overall-score {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 24px 32px;
+        text-align: center;
+        min-width: 160px;
+    }
+
+    .overall-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .overall-value {
+        font-family: var(--font-display);
+        font-size: 3rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .overall-value.high { color: var(--success); }
+    .overall-value.mid  { color: var(--warning); }
+    .overall-value.low  { color: var(--danger); }
+
+    .overall-sub {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    /* Person result cards */
+    .persons-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+        margin-bottom: 32px;
+    }
+
+    .person-result-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 22px;
+        transition: all 0.2s;
+    }
+
+    .person-result-card:hover {
+        border-color: rgba(0,229,255,0.2);
+        transform: translateY(-2px);
+    }
+
+    .prcard-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+    }
+
+    .prcard-name {
+        font-family: var(--font-display);
+        font-size: 1.1rem;
+        font-weight: 800;
+    }
+
+    .score-badge {
+        font-family: var(--font-display);
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    .score-badge.high { color: var(--success); }
+    .score-badge.mid  { color: var(--warning); }
+    .score-badge.low  { color: var(--danger); }
+
+    .progress-bar {
+        height: 6px;
+        background: var(--border);
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+
+    .progress-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 1s ease;
+    }
+
+    .ppe-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .ppe-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+    }
+
+    .ppe-dot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .dot-ok { background: var(--success); }
+    .dot-missing { background: var(--danger); }
+
+    .ppe-row-name { flex: 1; }
+
+    .ppe-status-text {
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .status-ok { color: var(--success); }
+    .status-missing { color: var(--danger); }
+
+    /* Summary bar */
+    .summary-bar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 32px;
+    }
+
+    .summary-stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px 20px;
+        text-align: center;
+    }
+
+    .stat-value {
+        font-family: var(--font-display);
+        font-size: 1.8rem;
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
+
+    .stat-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .actions-row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-muted);
+    }
+
+    @media (max-width: 600px) {
+        .summary-bar { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="page-title fade-in">Detection Results</h1>
+<p class="page-subtitle fade-in">
+    {% if mode == "predefined" %}
+        Category: <strong style="color:var(--text)">{{ category | capitalize }}</strong>
+    {% else %}
+        Mode: <strong style="color:var(--text)">Custom</strong>
+    {% endif %}
+    &nbsp;·&nbsp; Monitored: {{ selected_items | join(", ") }}
+</p>
+
+{% if person_data %}
+    {% set scores = person_data.values() | map(attribute='score') | list %}
+    {% set avg_score = (scores | sum / scores | length) | round | int %}
+    {% set compliant = scores | select('ge', 80) | list | length %}
+    {% set total = scores | length %}
+
+    <!-- Summary Stats -->
+    <div class="summary-bar fade-in">
+        <div class="summary-stat">
+            <div class="stat-value" style="color:var(--accent)">{{ total }}</div>
+            <div class="stat-label">Persons Detected</div>
+        </div>
+        <div class="summary-stat">
+            <div class="stat-value" style="color:{% if avg_score >= 80 %}var(--success){% elif avg_score >= 50 %}var(--warning){% else %}var(--danger){% endif %}">{{ avg_score }}%</div>
+            <div class="stat-label">Average Score</div>
+        </div>
+        <div class="summary-stat">
+            <div class="stat-value" style="color:var(--success)">{{ compliant }}/{{ total }}</div>
+            <div class="stat-label">Fully Compliant</div>
+        </div>
+    </div>
+
+    <!-- Person Cards -->
+    <div class="persons-grid fade-in">
+        {% for pid, data in person_data.items() %}
+            {% set score = data.score %}
+            {% set sc = 'high' if score >= 80 else 'mid' if score >= 50 else 'low' %}
+            {% set bar_color = 'var(--success)' if score >= 80 else 'var(--warning)' if score >= 50 else 'var(--danger)' %}
+            <div class="person-result-card">
+                <div class="prcard-header">
+                    <span class="prcard-name">Person {{ pid }}</span>
+                    <span class="score-badge {{ sc }}">{{ score }}%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:{{ score }}%; background:{{ bar_color }};"></div>
+                </div>
+                <div class="ppe-list">
+                    {% for item in selected_items %}
+                        {% set is_ok = item in data.detected_ppe %}
+                        <div class="ppe-row">
+                            <span class="ppe-dot {{ 'dot-ok' if is_ok else 'dot-missing' }}"></span>
+                            <span class="ppe-row-name">{{ item }}</span>
+                            <span class="ppe-status-text {{ 'status-ok' if is_ok else 'status-missing' }}">
+                                {{ 'Detected' if is_ok else 'Missing' }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+{% else %}
+    <div class="no-data fade-in">
+        <div style="font-size:3rem; margin-bottom:16px;">📭</div>
+        <div style="font-size:1.1rem; margin-bottom:8px;">No detection data available</div>
+        <div style="font-size:0.875rem;">Start a new detection session to see results.</div>
+    </div>
+{% endif %}
+
+<div class="actions-row fade-in">
+    <a href="{{ url_for('select_mode') }}" class="btn btn-primary">▶ New Detection</a>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">← Home</a>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Select Category{% endblock %}
+
+{% block extra_css %}
+<style>
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .cat-card {
+        background: var(--surface);
+        border: 2px solid var(--border);
+        border-radius: 18px;
+        padding: 36px 20px;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.25s;
+        position: relative;
+    }
+
+    .cat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+    }
+
+    .cat-card.construction:hover { border-color: #ffb800; }
+    .cat-card.electrical:hover   { border-color: #00e5ff; }
+    .cat-card.carpentry:hover    { border-color: #00e096; }
+
+    .cat-icon { font-size: 2.8rem; margin-bottom: 14px; }
+    .cat-name {
+        font-family: var(--font-display);
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-bottom: 14px;
+    }
+
+    .ppe-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        margin-top: 12px;
+    }
+
+    .ppe-tag {
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        background: var(--surface2);
+        color: var(--text-muted);
+        border: 1px solid var(--border);
+    }
+
+    .back-link {
+        display: inline-flex; align-items: center; gap: 6px;
+        color: var(--text-muted); text-decoration: none;
+        font-size: 0.875rem; margin-bottom: 40px; transition: color 0.2s;
+    }
+    .back-link:hover { color: var(--text); }
+
+    @media (max-width: 650px) {
+        .category-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('select_mode') }}" class="back-link">← Back</a>
+
+<h1 class="page-title fade-in">Select Work Category</h1>
+<p class="page-subtitle fade-in">Each category uses industry-standard PPE weights for scoring.</p>
+
+<form method="POST" action="{{ url_for('category_selection') }}">
+    <div class="category-grid fade-in">
+        <button type="submit" name="category" value="construction" class="cat-card construction">
+            <div class="cat-icon">🏗️</div>
+            <div class="cat-name">Construction</div>
+            <div class="ppe-tags">
+                <span class="ppe-tag">Hardhat 30%</span>
+                <span class="ppe-tag">Safety Vest 25%</span>
+                <span class="ppe-tag">Gloves 15%</span>
+                <span class="ppe-tag">Mask 10%</span>
+                <span class="ppe-tag">Shoes 20%</span>
+            </div>
+        </button>
+
+        <button type="submit" name="category" value="electrical" class="cat-card electrical">
+            <div class="cat-icon">⚡</div>
+            <div class="cat-name">Electrical</div>
+            <div class="ppe-tags">
+                <span class="ppe-tag">Gloves 35%</span>
+                <span class="ppe-tag">Shoes 25%</span>
+                <span class="ppe-tag">Hardhat 20%</span>
+                <span class="ppe-tag">Safety Vest 10%</span>
+                <span class="ppe-tag">Mask 10%</span>
+            </div>
+        </button>
+
+        <button type="submit" name="category" value="carpentry" class="cat-card carpentry">
+            <div class="cat-icon">🔨</div>
+            <div class="cat-name">Carpentry</div>
+            <div class="ppe-tags">
+                <span class="ppe-tag">Hardhat 30%</span>
+                <span class="ppe-tag">Gloves 25%</span>
+                <span class="ppe-tag">Safety Vest 15%</span>
+                <span class="ppe-tag">Mask 15%</span>
+                <span class="ppe-tag">Shoes 15%</span>
+            </div>
+        </button>
+    </div>
+</form>
+{% endblock %}
